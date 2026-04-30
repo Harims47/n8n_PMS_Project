@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 //const API_BASE_URL = 'http://localhost:8000/api';
-const API_BASE_URL = 'https://n8n-pms-project.onrender.com//api';
+const API_BASE_URL = 'https://n8n-pms-project.onrender.com/api';
 
 export const api = {
   getProjects: async () => {
