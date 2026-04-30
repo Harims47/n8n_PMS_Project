@@ -11,7 +11,7 @@ export default function ProjectDetails() {
   const [files, setFiles] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [activeFolder, setActiveFolder] = useState('');
+  const [activeFolderId, setActiveFolderId] = useState('');
 
   const fetchData = async () => {
     try {
@@ -21,8 +21,8 @@ export default function ProjectDetails() {
       ]);
       setProject(projectRes.data);
       setFiles(filesRes.data);
-      if (projectRes.data?.subfolders?.length > 0 && !activeFolder) {
-        setActiveFolder(projectRes.data.subfolders[0].name);
+      if (projectRes.data?.subfolders?.length > 0 && !activeFolderId) {
+        setActiveFolderId(projectRes.data.subfolders[0].id);
       }
     } catch (err) {
       setError(err.message || 'Failed to fetch details');
@@ -52,7 +52,7 @@ export default function ProjectDetails() {
   }
 
   // Filter files by the current active folder
-  const currentSubfolder = project.subfolders.find(sf => sf.name === activeFolder);
+  const currentSubfolder = project.subfolders.find(sf => sf.id === activeFolderId);
   const currentFiles = files.filter(f => currentSubfolder && f.subfolder_id === currentSubfolder.id);
 
   // Build hierarchical folder list for UI
@@ -126,15 +126,15 @@ export default function ProjectDetails() {
                       <div className="absolute -left-3 bottom-1/2 top-[-1.5rem] border-l-2 border-slate-200"></div>
                     )}
                     <button
-                      onClick={() => setActiveFolder(folder.name)}
+                      onClick={() => setActiveFolderId(folder.id)}
                       className={cn(
                         "w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors relative z-10",
-                        activeFolder === folder.name 
+                        activeFolderId === folder.id 
                           ? "bg-primary text-white shadow-sm" 
                           : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                       )}
                     >
-                      <Folder className={cn("w-4 h-4 shrink-0", activeFolder === folder.name ? "text-white" : "text-slate-400")} />
+                      <Folder className={cn("w-4 h-4 shrink-0", activeFolderId === folder.id ? "text-white" : "text-slate-400")} />
                       <span className="truncate text-left">{folder.name}</span>
                     </button>
                   </div>
@@ -149,7 +149,7 @@ export default function ProjectDetails() {
                  <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
                     <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
                        <Folder className="w-5 h-5 text-primary" />
-                       {activeFolder}
+                       {currentSubfolder?.name}
                     </h3>
                     <span className="text-sm font-medium text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
                        {currentFiles.length} files
@@ -160,7 +160,8 @@ export default function ProjectDetails() {
                     <div className="mb-8">
                        <FileUpload 
                          project={project} 
-                         subFolder={activeFolder} 
+                         subfolderId={activeFolderId}
+                         subfolderName={currentSubfolder?.name}
                          onUploadSuccess={fetchData} 
                        />
                     </div>

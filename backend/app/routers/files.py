@@ -11,10 +11,10 @@ router = APIRouter(prefix="/api", tags=["files"])
 async def upload_file(
     file: UploadFile = File(...),
     projectName: str = Form(...),
-    subFolder: str = Form(...),
+    subfolderId: str = Form(...),
     db: AsyncSession = Depends(get_db)
 ):
-    return await file_service.upload_file(db, file, projectName, subFolder)
+    return await file_service.upload_file(db, file, projectName, subfolderId)
 
 @router.get("/projects/{id}/files", response_model=List[FileResponse])
 async def get_project_files(id: str, db: AsyncSession = Depends(get_db)):

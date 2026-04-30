@@ -19,11 +19,11 @@ export const api = {
     return axios.get(`${API_BASE_URL}/projects/${projectId}/files`);
   },
 
-  uploadFile: async (projectId, projectName, subFolder, file) => {
+  uploadFile: async (projectId, projectName, subfolderId, file) => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('projectName', projectName);
-    formData.append('subFolder', subFolder);
+    formData.append('subfolderId', subfolderId);
     return axios.post(`${API_BASE_URL}/upload`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data'

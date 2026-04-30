@@ -12,7 +12,7 @@ async def call_n8n_webhook(url: str, payload: dict):
     except httpx.HTTPError as e:
         logger.error(f"Error calling n8n webhook {url}: {e}")
 
-async def call_n8n_webhook_file(url: str, file_path: str, project_id: str, project_name: str, subfolder_gdrive_id: str, subfolder_name: str, full_subfolder_path: str):
+async def call_n8n_webhook_file(url: str, file_path: str, project_id: str, project_name: str, subfolder_gdrive_id: str, subfolder_name: str, full_subfolder_path: str, action: str):
     import os
     try:
         async with httpx.AsyncClient() as client:
@@ -22,6 +22,7 @@ async def call_n8n_webhook_file(url: str, file_path: str, project_id: str, proje
                 }
 
                 data = {
+                    "action": action,
                     "projectId": project_id,
                     "projectName": project_name,
                     "gdriveFolderId": subfolder_gdrive_id or "",

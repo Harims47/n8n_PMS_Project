@@ -12,7 +12,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-async def upload_file(db: AsyncSession, file: UploadFile, project_name: str, subfolder_name: str):
+async def upload_file(db: AsyncSession, file: UploadFile, project_name: str, subfolder_id: str):
     # Validate project and subfolder
     stmt = select(Project).where(Project.name == project_name)
     result = await db.execute(stmt)
@@ -21,7 +21,7 @@ async def upload_file(db: AsyncSession, file: UploadFile, project_name: str, sub
     if not project:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
         
-    stmt = select(Subfolder).where(Subfolder.project_id == project.id, Subfolder.name == subfolder_name)
+    stmt = select(Subfolder).where(Subfolder.id == subfolder_id)
     result = await db.execute(stmt)
     subfolder = result.scalar_one_or_none()
     
@@ -85,13 +85,14 @@ async def upload_file(db: AsyncSession, file: UploadFile, project_name: str, sub
 
     # Webhook
     await call_n8n_webhook_file(
-        settings.N8N_WEBHOOK_URL_UPLOAD_FILE,
+        settings.N8N_WEBHOOK_URL,
         file_path,
         str(project.id),
         project_name,
         subfolder.gdrive_folder_id,
-        subfolder_name,
-        full_subfolder_path
+        subfolder.name,
+        full_subfolder_path,
+        "upload-file"
     )
 
     return db_file

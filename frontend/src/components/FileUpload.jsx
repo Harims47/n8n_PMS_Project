@@ -4,7 +4,7 @@ import { UploadCloud, CheckCircle2, AlertCircle } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { api } from '../services/api';
 
-export default function FileUpload({ project, subFolder, onUploadSuccess }) {
+export default function FileUpload({ project, subfolderId, subfolderName, onUploadSuccess }) {
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
@@ -19,7 +19,7 @@ export default function FileUpload({ project, subFolder, onUploadSuccess }) {
     try {
       // Upload just the first file for simplicity in this demo demo
       const file = acceptedFiles[0];
-      await api.uploadFile(project.id, project.name, subFolder, file);
+      await api.uploadFile(project.id, project.name, subfolderId, file);
       setSuccess(true);
       if (onUploadSuccess) onUploadSuccess();
       
@@ -30,7 +30,7 @@ export default function FileUpload({ project, subFolder, onUploadSuccess }) {
     } finally {
       setIsUploading(false);
     }
-  }, [project, subFolder, onUploadSuccess]);
+  }, [project, subfolderId, onUploadSuccess]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({ onDrop });
 
@@ -52,7 +52,7 @@ export default function FileUpload({ project, subFolder, onUploadSuccess }) {
               {isDragActive ? "Drop file here..." : "Click or drag file to this area"}
             </p>
             <p className="text-xs text-slate-500">
-              Upload specifically to the <span className="font-semibold text-slate-700">{subFolder}</span> folder
+              Upload specifically to the <span className="font-semibold text-slate-700">{subfolderName}</span> folder
             </p>
           </div>
         </div>

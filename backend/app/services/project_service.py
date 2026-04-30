@@ -65,14 +65,19 @@ async def create_project(db: AsyncSession, project_in: ProjectCreate):
 
     # Format subfolders for n8n payload
     subfolders_payload = [
-        {"name": path, "id": str(sf_id)} 
-        for path, sf_id in created_folders.items()
+        {
+            "id": str(sf.id),
+            "name": sf.name,
+            "parentId": str(sf.parent_id) if sf.parent_id else None
+        }
+        for sf in new_project.subfolders
     ]
 
     # Call n8n
     await call_n8n_webhook(
-        settings.N8N_WEBHOOK_URL_CREATE_PROJECT, 
+        settings.N8N_WEBHOOK_URL, 
         {
+            "action": "create-project",
             "projectId": str(new_project.id),
             "projectName": project_in.projectName,
             "subfolders": subfolders_payload

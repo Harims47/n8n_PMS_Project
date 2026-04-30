@@ -1,15 +1,79 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader2, Plus, X } from 'lucide-react';
+import { Loader2, Plus, X, Folder, FilePlus } from 'lucide-react';
 import { api } from '../services/api';
 import { cn } from '../lib/utils';
 
 export default function CreateProject() {
   const navigate = useNavigate();
   const [projectName, setProjectName] = useState('');
-  const [subfolders, setSubfolders] = useState('Docs, Images');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  // Tree state
+  const [tree, setTree] = useState([
+    { id: '1', name: 'Docs', children: [] },
+    { id: '2', name: 'Images', children: [] }
+  ]);
+
+  // Tree manipulation functions
+  const addRootFolder = () => {
+    setTree([...tree, { id: Math.random().toString(), name: 'NewFolder', children: [] }]);
+  };
+
+  const updateNodeName = (nodes, id, newName) => {
+    return nodes.map(node => {
+      if (node.id === id) {
+        return { ...node, name: newName };
+      }
+      if (node.children.length > 0) {
+        return { ...node, children: updateNodeName(node.children, id, newName) };
+      }
+      return node;
+    });
+  };
+
+  const addChildNode = (nodes, parentId) => {
+    return nodes.map(node => {
+      if (node.id === parentId) {
+        return { 
+          ...node, 
+          children: [...node.children, { id: Math.random().toString(), name: 'NewFolder', children: [] }] 
+        };
+      }
+      if (node.children.length > 0) {
+        return { ...node, children: addChildNode(node.children, parentId) };
+      }
+      return node;
+    });
+  };
+
+  const removeNode = (nodes, id) => {
+    return nodes.filter(node => node.id !== id).map(node => {
+      if (node.children.length > 0) {
+        return { ...node, children: removeNode(node.children, id) };
+      }
+      return node;
+    });
+  };
+
+  // Convert tree to array of paths for the backend
+  const flattenTree = (nodes, parentPath = '') => {
+    let paths = [];
+    nodes.forEach(node => {
+      // Strip slashes from user input to prevent path breaking
+      const safeName = node.name.replace(/\//g, '').trim();
+      if (!safeName) return; // skip empty names
+      
+      const currentPath = parentPath ? `${parentPath}/${safeName}` : safeName;
+      paths.push(currentPath);
+      
+      if (node.children.length > 0) {
+        paths = paths.concat(flattenTree(node.children, currentPath));
+      }
+    });
+    return paths;
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -21,11 +85,7 @@ export default function CreateProject() {
     setIsLoading(true);
     setError(null);
 
-    // Clean up subfolders string to array
-    const subfolderArray = subfolders
-      .split(',')
-      .map(s => s.trim())
-      .filter(s => s.length > 0);
+    const subfolderArray = flattenTree(tree);
 
     try {
       const response = await api.createProject({ 
@@ -39,15 +99,41 @@ export default function CreateProject() {
     }
   };
 
+  const renderTree = (nodes, depth = 0) => {
+    return nodes.map(node => (
+      <div key={node.id} className="mt-1">
+        <div className="flex items-center gap-1.5 group" style={{ marginLeft: `${depth * 1.5}rem` }}>
+          <Folder className="w-4 h-4 text-primary shrink-0 opacity-80" />
+          <input
+            type="text"
+            value={node.name}
+            onChange={(e) => setTree(updateNodeName(tree, node.id, e.target.value))}
+            className="border-b-2 border-transparent hover:border-slate-200 focus:border-primary focus:outline-none py-1 px-1 text-sm font-medium text-slate-700 bg-transparent transition-colors max-w-[150px]"
+            placeholder="Folder name"
+          />
+          <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center">
+            <button type="button" onClick={() => setTree(addChildNode(tree, node.id))} className="text-slate-400 hover:text-primary transition-colors p-1 rounded hover:bg-blue-50" title="Add nested subfolder">
+              <Plus className="w-3.5 h-3.5" />
+            </button>
+            <button type="button" onClick={() => setTree(removeNode(tree, node.id))} className="text-slate-400 hover:text-red-500 transition-colors p-1 rounded hover:bg-red-50" title="Remove folder">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+        {node.children.length > 0 && renderTree(node.children, depth + 1)}
+      </div>
+    ));
+  };
+
   return (
     <div className="max-w-2xl mx-auto py-8">
       <div className="mb-8">
         <h2 className="text-2xl font-bold tracking-tight text-slate-900">Create New Project</h2>
-        <p className="text-sm text-slate-500 mt-1">Setup a new organizational workspace and trigger an n8n webhook.</p>
+        <p className="text-sm text-slate-500 mt-1">Setup a new organizational workspace and dynamically build your folder structure.</p>
       </div>
 
       <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-         <form onSubmit={handleSubmit} className="p-8 space-y-6">
+         <form onSubmit={handleSubmit} className="p-8 space-y-8">
             
             {error && (
                <div className="p-3 bg-red-50 text-red-600 text-sm font-medium rounded-lg border border-red-100">
@@ -70,18 +156,30 @@ export default function CreateProject() {
             </div>
 
             <div>
-              <label htmlFor="subfolders" className="block text-sm font-semibold text-slate-900 mb-2">
-                Custom Subfolders <span className="text-slate-400 font-normal">(Comma-separated)</span>
-              </label>
-              <input
-                type="text"
-                id="subfolders"
-                value={subfolders}
-                onChange={(e) => setSubfolders(e.target.value)}
-                placeholder="Docs, Images, Assets"
-                className="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all sm:text-sm shadow-sm"
-              />
-              <p className="text-xs text-slate-500 mt-2">These folders will be automatically created inside the project.</p>
+              <div className="flex items-center justify-between mb-3">
+                 <label className="block text-sm font-semibold text-slate-900">
+                   Folder Hierarchy Builder
+                 </label>
+                 <button 
+                   type="button" 
+                   onClick={addRootFolder}
+                   className="text-xs font-semibold text-primary bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-full transition-colors flex items-center gap-1"
+                 >
+                   <FilePlus className="w-3.5 h-3.5" /> Add Root Folder
+                 </button>
+              </div>
+              
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-5 min-h-[200px]">
+                {tree.length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-slate-400 mt-8">
+                    <Folder className="w-8 h-8 mb-2 opacity-50" />
+                    <p className="text-sm">No folders created yet.</p>
+                  </div>
+                ) : (
+                  renderTree(tree)
+                )}
+              </div>
+              <p className="text-xs text-slate-500 mt-2">These folders will be automatically created inside the project locally and in Google Drive.</p>
             </div>
 
             <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3 mt-8">
